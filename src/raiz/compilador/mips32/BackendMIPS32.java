@@ -11,6 +11,8 @@ import src.raiz.erros.BugCompilador;
 import src.raiz.semantica.*;
 import src.raiz.token.Token;
 import src.raiz.util.AstUtil;
+import src.raiz.tipos.Tipo;
+import src.raiz.tipos.TipoPrimitivo;
 
 import java.nio.charset.StandardCharsets;
 import java.util.*;
@@ -171,7 +173,7 @@ public class BackendMIPS32 implements Backend {
     private void gerarVariaveisLocais(DeclaracaoVariavelEmBloco declaracaoVariaveis) {
         for (DeclaracaoDeVariavel declaracao : declaracaoVariaveis.getDeclaracoesDeVariaveis()) {
             for (Variavel variavel : declaracao.getVariaveis()) {
-                if (variavel.isVetor()) {
+                if (variavel.getSimbolo().isVetor()) {
                     // Um vetor local começa zerado toda vez que o bloco começa: o espaço dele no frame pode ter
                     // valores de uma iteração anterior de um laço ou de um bloco irmão que usou o mesmo espaço
                     zerarVetor(variavel);
@@ -228,7 +230,7 @@ public class BackendMIPS32 implements Backend {
                     if (resultado != null) {
                         alocador.liberar(resultado);
                     }
-                } else if (expressao.getTipo() != TipoVariavel.VAZIO) {
+                } else if (!expressao.getTipo().isVazio()) {
                     alocador.liberar(avaliar(expressao));
                 }
             }
@@ -239,7 +241,7 @@ public class BackendMIPS32 implements Backend {
     // Gera a expressão e devolve onde o resultado ficou. O Local é um temporário novo, de quem chamou: nunca é o de uma
     // variável, o que preserva a ordem de avaliação em a + (a = 5)
     private Local avaliar(Expressao expressao) {
-        if (expressao.getTipo() == TipoVariavel.VAZIO) {
+        if (expressao.getTipo().isVazio()) {
             throw new BugCompilador("Expressão vazia não produz um valor: " + expressao.codigoOriginal());
         }
 
@@ -321,7 +323,7 @@ public class BackendMIPS32 implements Backend {
         Local endereco = produzir(Banco.INTEIROS, destino -> {
             RegMIPS32 registradorIndice = ler(indice, Banco.INTEIROS, 1);
             // Elementos de 1 byte (car) não precisam de multiplicação
-            if (FrameMIPS32.getEspacoMemoria(simbolo.getTipo()) == 4) {
+            if (FrameMIPS32.getEspacoMemoria(vetor.getTipo()) == 4) {
                 gerador.instrucao("sll", registradorIndice, registradorIndice, 2).comentario("índice * 4 bytes");
             }
             carregaEnderecoVetor(simbolo, destino);
@@ -335,10 +337,10 @@ public class BackendMIPS32 implements Backend {
     // O valor de uma variável ou de um elemento de vetor, copiado para um temporário
     private Local avaliarIdentificador(ExpressaoIdentificador identificador) {
         SimboloVariavel simbolo = identificador.getSimbolo();
-        Banco banco = Banco.de(simbolo.getTipo());
+        Banco banco = Banco.de(identificador.getTipo());
 
         if (!simbolo.isVetor()) {
-            return produzir(banco, destino -> lerVariavel(destino, simbolo, enderecoEscalar(simbolo)));
+            return produzir(banco, destino -> lerVariavel(destino, identificador, enderecoEscalar(simbolo)));
         }
 
         Local endereco = enderecoElemento(identificador);
@@ -346,29 +348,41 @@ public class BackendMIPS32 implements Backend {
         // Liberado antes de alocar o destino: o resultado pode reaproveitar o registrador do endereço
         alocador.liberar(endereco);
         return produzir(
-                banco, destino -> lerVariavel(destino, simbolo, new Deslocamento(registradorEndereco, 0))
+                banco, destino -> lerVariavel(destino, identificador, new Deslocamento(registradorEndereco, 0))
         );
     }
 
     // Na memória um car ocupa 1 byte, e os demais tipos uma palavra. O car é lido com lbu, sem estender o sinal, para
     // valer o mesmo em qualquer lugar (ver #22)
-    private void lerVariavel(RegMIPS32 destino, SimboloVariavel simbolo, Object endereco) {
-        String instrucao = switch (simbolo.getTipo()) {
+    // O acesso é a variável escalar ou o elemento do vetor: o tipo dele é o do valor lido
+    private void lerVariavel(RegMIPS32 destino, ExpressaoIdentificador acesso, Object endereco) {
+        Tipo tipo = acesso.getTipo();
+        String instrucao = switch (primitivo(tipo)) {
             case INTEIRO, FLUTUANTE -> carga(destino);
             case CARACTERE -> "lbu";
-            case STRING, VAZIO -> throw new BugCompilador("Leitura não suportada para " + simbolo.getTipo());
+            case STRING, VAZIO -> throw new BugCompilador("Leitura não suportada para " + tipo);
         };
-        gerador.instrucao(instrucao, destino, endereco).comentario("lendo " + simbolo.getNome());
+        gerador.instrucao(instrucao, destino, endereco).comentario("lendo " + acesso.getIdentificador());
     }
 
     // Par de lerVariavel: grava 1 byte para car e uma palavra para os demais tipos
-    private void escreverVariavel(RegMIPS32 valor, SimboloVariavel simbolo, Object endereco) {
-        String instrucao = switch (simbolo.getTipo()) {
+    private void escreverVariavel(RegMIPS32 valor, ExpressaoIdentificador acesso, Object endereco) {
+        Tipo tipo = acesso.getTipo();
+        String instrucao = switch (primitivo(tipo)) {
             case INTEIRO, FLUTUANTE, STRING -> armazenamento(valor);
             case CARACTERE -> "sb";
-            case VAZIO -> throw new BugCompilador("Escrita não suportada para " + simbolo.getTipo());
+            case VAZIO -> throw new BugCompilador("Escrita não suportada para " + tipo);
         };
-        gerador.instrucao(instrucao, valor, endereco).comentario("armazena " + simbolo.getNome());
+        gerador.instrucao(instrucao, valor, endereco).comentario("armazena " + acesso.getIdentificador());
+    }
+
+    // Os valores que passam por registradores são todos de tipos primitivos: um vetor só aparece como argumento, e
+    // aí o que vai no registrador é o endereço dele
+    private static TipoPrimitivo primitivo(Tipo tipo) {
+        if (tipo instanceof TipoPrimitivo primitivo) {
+            return primitivo;
+        }
+        throw new BugCompilador("Valor do tipo " + tipo + " onde se esperava um tipo primitivo");
     }
 
     private String labelString(ExpressaoStringLiteral string) {
@@ -513,7 +527,7 @@ public class BackendMIPS32 implements Backend {
 
     // Compara os dois operandos e coloca 1 ou 0 no destino
     private void gerarComparacao(
-            OperadorBinario operador, TipoVariavel tipo, RegMIPS32 destino, RegMIPS32 esquerdo, RegMIPS32 direito
+            OperadorBinario operador, Tipo tipo, RegMIPS32 destino, RegMIPS32 esquerdo, RegMIPS32 direito
     ) {
         if (tipo.isFlutuante()) {
             // O coprocessador só compara com ==, < e <=. Os demais trocam a ordem dos operandos ou invertem o resultado
@@ -594,23 +608,23 @@ public class BackendMIPS32 implements Backend {
     // A análise semântica só deixa passar conversões para o mesmo tipo, que não geram código, e entre int e flut
     private Local avaliarConversao(ExpressaoConversao conversao) {
         Local valor = avaliar(conversao.getExpressao());
-        TipoVariavel origem = conversao.getExpressao().getTipo();
-        TipoVariavel destino = conversao.getDestino();
+        Tipo origem = conversao.getExpressao().getTipo();
+        Tipo destino = conversao.getDestino();
 
-        if (origem == destino) {
+        if (origem.equals(destino)) {
             return valor;
         }
 
         RegMIPS32 registrador = ler(valor, Banco.de(origem), 0);
         alocador.liberar(valor);
 
-        if (origem == TipoVariavel.INTEIRO && destino == TipoVariavel.FLUTUANTE) {
+        if (origem == TipoPrimitivo.INTEIRO && destino == TipoPrimitivo.FLUTUANTE) {
             return produzir(Banco.FLUTUANTES, convertido -> {
                 gerador.instrucao("mtc1", registrador, convertido);
                 gerador.instrucao("cvt.s.w", convertido, convertido).comentario("converte int para flut");
             });
         }
-        if (origem == TipoVariavel.FLUTUANTE && destino == TipoVariavel.INTEIRO) {
+        if (origem == TipoPrimitivo.FLUTUANTE && destino == TipoPrimitivo.INTEIRO) {
             // O resultado do trunc é um int, mas ainda num registrador de ponto flutuante: passa pela recarga 1, que
             // não é a do valor lido
             RegMIPS32 truncado = AlocadorRegistradores.recarga(Banco.FLUTUANTES, 1);
@@ -681,15 +695,15 @@ public class BackendMIPS32 implements Backend {
     // expressão, ou o comando que a contém) é que o libera. O valor é avaliado antes do índice
     private Local atribuir(ExpressaoIdentificador alvo, Local valor) {
         SimboloVariavel simbolo = alvo.getSimbolo();
-        Banco banco = Banco.de(simbolo.getTipo());
+        Banco banco = Banco.de(alvo.getTipo());
 
         if (simbolo.isVetor()) {
             Local endereco = enderecoElemento(alvo);
             RegMIPS32 registradorEndereco = ler(endereco, Banco.INTEIROS, 0);
-            escreverVariavel(ler(valor, banco, 1), simbolo, new Deslocamento(registradorEndereco, 0));
+            escreverVariavel(ler(valor, banco, 1), alvo, new Deslocamento(registradorEndereco, 0));
             alocador.liberar(endereco);
         } else {
-            escreverVariavel(ler(valor, banco, 0), simbolo, enderecoEscalar(simbolo));
+            escreverVariavel(ler(valor, banco, 0), alvo, enderecoEscalar(simbolo));
         }
         return valor;
     }
@@ -713,12 +727,12 @@ public class BackendMIPS32 implements Backend {
     }
 
     private void gerarEscreva(ComandoEscreva comandoEscreva) {
-        TipoVariavel tipo = comandoEscreva.getExpressao().getTipo();
+        Tipo tipo = comandoEscreva.getExpressao().getTipo();
         Local valor = avaliar(comandoEscreva.getExpressao());
 
         gerador.comentario("inicio escreva");
 
-        switch (tipo) {
+        switch (primitivo(tipo)) {
             case INTEIRO -> gerador.instrucao("li", RegMIPS32.V0, 1);
             case CARACTERE -> gerador.instrucao("li", RegMIPS32.V0, 11);
             case STRING -> gerador.instrucao("li", RegMIPS32.V0, 4);
@@ -738,8 +752,8 @@ public class BackendMIPS32 implements Backend {
         gerador.comentario("inicio comando leia");
 
         ExpressaoIdentificador alvo = comandoLeia.getExpressaoIdentificador();
-        TipoVariavel tipo = alvo.getSimbolo().getTipo();
-        int syscall = switch (tipo) {
+        Tipo tipo = alvo.getTipo();
+        int syscall = switch (primitivo(tipo)) {
             case INTEIRO -> 5;
             case CARACTERE -> 12;
             case FLUTUANTE -> 6;
@@ -824,7 +838,7 @@ public class BackendMIPS32 implements Backend {
         List<Local> valores = new ArrayList<>(argumentos.size());
         for (int i = 0; i < argumentos.size(); i++) {
             valores.add(
-                    funcao.getParametros().get(i).isVetor()
+                    funcao.getParametros().get(i).getSimbolo().isVetor()
                             ? enderecoVetor(argumentos.get(i))
                             : avaliar(argumentos.get(i))
             );
@@ -860,7 +874,7 @@ public class BackendMIPS32 implements Backend {
                 .comentario("libera a área de argumentos");
 
         // Os temporários restaurados nunca são o do resultado: continuaram ocupados durante a chamada
-        Local resultado = funcao.getTipoRetorno().isTipoVazio() ? null : resultadoEm(registradorRetorno(funcao));
+        Local resultado = funcao.getTipoRetorno().isVazio() ? null : resultadoEm(registradorRetorno(funcao));
         desempilharTodos(vivos);
 
         gerador.comentario("fim chamada da função " + nomeFuncao);
@@ -871,7 +885,7 @@ public class BackendMIPS32 implements Backend {
         if (valor instanceof Local.Registrador(RegMIPS32 registrador)) {
             return registrador.banco();
         }
-        return Banco.de(parametro.getSimbolo().getTipo(), parametro.isVetor());
+        return Banco.de(parametro.getSimbolo().getTipo());
     }
 
     private void empilharTodos(List<RegMIPS32> registradores) {
@@ -941,7 +955,7 @@ public class BackendMIPS32 implements Backend {
         gerador.comentario("inicio comando retorno");
 
         Expressao expressao = comandoRetorno.getExpressao();
-        Local valor = expressao.getTipo() == TipoVariavel.VAZIO ? null : avaliar(expressao);
+        Local valor = expressao.getTipo().isVazio() ? null : avaliar(expressao);
 
         if (funcaoAtual == null) {
             // No bloco programa, o valor retornado é o código de saída

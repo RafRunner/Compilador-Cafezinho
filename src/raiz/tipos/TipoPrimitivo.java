@@ -1,7 +1,7 @@
-package src.raiz.ast;
+package src.raiz.tipos;
 
-// Toda variável tem um tipo
-public enum TipoVariavel {
+// Os tipos que já existem na linguagem
+public enum TipoPrimitivo implements Tipo {
     INTEIRO("int"),
     FLUTUANTE("flut"),
     CARACTERE("car"),
@@ -12,7 +12,7 @@ public enum TipoVariavel {
 
     private final String lexema;
 
-    TipoVariavel(String lexema) {
+    TipoPrimitivo(String lexema) {
         this.lexema = lexema;
     }
 
@@ -20,16 +20,19 @@ public enum TipoVariavel {
         return lexema;
     }
 
+    @Override
     public boolean isNumerico() {
-        return this == TipoVariavel.INTEIRO || this == TipoVariavel.FLUTUANTE;
+        return this == INTEIRO || this == FLUTUANTE;
     }
 
+    @Override
     public boolean isFlutuante() {
-        return this == TipoVariavel.FLUTUANTE;
+        return this == FLUTUANTE;
     }
 
-    public boolean isTipoVazio() {
-        return this == TipoVariavel.VAZIO;
+    @Override
+    public boolean isVazio() {
+        return this == VAZIO;
     }
 
     @Override

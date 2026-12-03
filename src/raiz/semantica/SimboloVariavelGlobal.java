@@ -1,7 +1,7 @@
 package src.raiz.semantica;
 
-import src.raiz.ast.TipoVariavel;
 import src.raiz.ast.Variavel;
+import src.raiz.tipos.Tipo;
 import src.raiz.token.Token;
 
 public record SimboloVariavelGlobal(Variavel variavel) implements SimboloVariavel {
@@ -22,13 +22,8 @@ public record SimboloVariavelGlobal(Variavel variavel) implements SimboloVariave
     }
 
     @Override
-    public TipoVariavel getTipo() {
+    public Tipo getTipo() {
         return variavel.getTipo();
-    }
-
-    @Override
-    public boolean isVetor() {
-        return variavel.isVetor();
     }
 
     @Override

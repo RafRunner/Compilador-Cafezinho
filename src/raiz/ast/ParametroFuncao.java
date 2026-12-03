@@ -2,36 +2,35 @@ package src.raiz.ast;
 
 import src.raiz.erros.BugCompilador;
 import src.raiz.semantica.SimboloVariavel;
+import src.raiz.tipos.Tipo;
 import src.raiz.token.Token;
 
 // Nó que representa um parâmetro de uma declaração de função.
 // Os parâmetros serão transformados em variáveis dentro do escopo da função
 public class ParametroFuncao extends NoSintatico {
 
-    private final TipoVariavelNo tipo;
+    private final TipoNo tipo;
     private final String nome;
-    private final boolean vetor;
 
     // Preenchido pelo analisador Semântico
     private SimboloVariavel simbolo;
 
-    public ParametroFuncao(Token token, TipoVariavelNo tipo, boolean vetor) {
+    public ParametroFuncao(Token token, TipoNo tipo) {
         super(token);
         this.tipo = tipo;
         this.nome = token.lexema();
-        this.vetor = vetor;
     }
 
-    public TipoVariavel getTipo() {
+    public Tipo getTipo() {
         return tipo.getTipo();
+    }
+
+    public TipoNo getTipoNo() {
+        return tipo;
     }
 
     public String getNome() {
         return nome;
-    }
-
-    public boolean isVetor() {
-        return vetor;
     }
 
     public void setSimbolo(SimboloVariavel simbolo) {
@@ -47,7 +46,7 @@ public class ParametroFuncao extends NoSintatico {
 
     @Override
     public String codigoOriginal() {
-        return tipo.codigoOriginal() + " " + nome + (vetor ? "[]" : "");
+        return TipoVetorNo.base(tipo).codigoOriginal() + " " + nome + TipoVetorNo.dimensoes(tipo);
     }
 
     @Override
@@ -55,7 +54,6 @@ public class ParametroFuncao extends NoSintatico {
         return "ParametroFuncao { " +
                 "tipo: " + tipo +
                 ", nome: '" + nome + '\'' +
-                ", vetor: " + vetor +
                 " }";
     }
 

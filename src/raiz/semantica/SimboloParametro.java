@@ -1,7 +1,7 @@
 package src.raiz.semantica;
 
 import src.raiz.ast.ParametroFuncao;
-import src.raiz.ast.TipoVariavel;
+import src.raiz.tipos.Tipo;
 import src.raiz.token.Token;
 
 public record SimboloParametro(ParametroFuncao parametro) implements SimboloVariavel {
@@ -27,13 +27,8 @@ public record SimboloParametro(ParametroFuncao parametro) implements SimboloVari
     }
 
     @Override
-    public TipoVariavel getTipo() {
+    public Tipo getTipo() {
         return parametro.getTipo();
-    }
-
-    @Override
-    public boolean isVetor() {
-        return parametro.isVetor();
     }
 
     @Override

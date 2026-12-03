@@ -46,6 +46,6 @@ record AreaArgumentos(List<PassagemArgumentos> passagens, int tamanho) {
 
     // Um vetor é passado como endereço, mesmo sendo de flut
     private static boolean isFlutuante(ParametroFuncao parametro) {
-        return !parametro.isVetor() && parametro.getSimbolo().getTipo().isFlutuante();
+        return parametro.getSimbolo().getTipo().isFlutuante();
     }
 }

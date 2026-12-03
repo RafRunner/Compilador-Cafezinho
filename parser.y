@@ -11,12 +11,12 @@
 
 %code imports {
     import java.util.*;
-    import java.util.stream.Stream;
     import src.raiz.token.*;
     import src.raiz.ast.*;
     import src.raiz.ast.comandos.*;
     import src.raiz.ast.expressoes.*;
     import src.raiz.ast.declaracoes.*;
+    import src.raiz.tipos.TipoPrimitivo;
 }
 
 // Terminais, com os mesmos nomes do enum TipoToken. O número de cada um sai daqui para o TabelasGramatica
@@ -37,7 +37,7 @@
 %type <List<ParametroFuncao>> ListaParametros
 %type <BlocoDeclaracoes> Bloco
 %type <DeclaracaoVariavelEmBloco> ListaDeclVar
-%type <TipoVariavelNo> Tipo
+%type <TipoNo> Tipo
 %type <List<Comando>> ListaComando
 %type <Comando> Comando
 %type <ExpressaoIdentificador> LValueExpr
@@ -64,8 +64,12 @@ private Programa programa = null;
 // O que vem depois do nome numa declaração de função. O tipo e o nome ficam na regra de fora, que monta a DeclaracaoFuncao
 private record ParametrosECorpo(List<ParametroFuncao> parametros, BlocoDeclaracoes corpo) {}
 
-// Declarações de variáveis antes de sabermos o tipo
-private record Declarador(Token nome, Integer tamanhoVetor) {}
+// Uma variável de uma declaração, antes de sabermos o tipo base. Com o tamanho, ela é um vetor desse tipo
+private record Declarador(Token nome, Integer tamanhoVetor) {
+    TipoNo tipo(TipoNo base) {
+        return tamanhoVetor == null ? base : new TipoVetorNo(base, tamanhoVetor);
+    }
+}
 
 public Programa getPrograma() {
     return programa;
@@ -86,14 +90,19 @@ public static Set<TipoToken> tokensEsperados(Context ctx) {
     return tiposEsperados;
 }
 
-private DeclaracaoDeVariavel montaDeclaracao(Variavel variavel, List<Declarador> resto) {
-    List<Variavel> variaveis = Stream.concat(
-        Stream.of(variavel),
-        resto.stream()
-            .map(d -> new Variavel(variavel.getTipoNo(), d.nome(), d.tamanhoVetor()))
-    ).toList();
+private DeclaracaoDeVariavel montaDeclaracao(TipoNo base, List<Declarador> declaradores) {
+    List<Variavel> variaveis = declaradores.stream()
+        .map(d -> new Variavel(d.tipo(base), d.nome()))
+        .toList();
 
-    return new DeclaracaoDeVariavel(variavel.getTipoNo(), variaveis);
+    return new DeclaracaoDeVariavel(base, variaveis);
+}
+
+// As declarações de um bloco, com a nova no início. O token da lista passa a ser o da primeira declaração
+private DeclaracaoVariavelEmBloco adicionaDeclaracao(DeclaracaoDeVariavel declaracao, DeclaracaoVariavelEmBloco outras) {
+    List<DeclaracaoDeVariavel> declaracoes = outras.getDeclaracoesDeVariaveis();
+    declaracoes.addFirst(declaracao);
+    return new DeclaracaoVariavelEmBloco(declaracao.getToken(), declaracoes);
 }
 
 private Integer tokenParaInt(Token token) {
@@ -126,27 +135,20 @@ DeclFuncVar:
         $$ = new DeclaracaoFuncoesEVariaveis();
     }
     | Tipo IDENTIFICADOR DeclVar PONTO_E_VIRGULA DeclFuncVar {
-        TipoVariavelNo tipo = $1;
-        Token identificador = $2;
+        List<Declarador> declaradores = $3;
+        declaradores.addFirst(new Declarador($2, null));
 
-        List<Declarador> resto = $3;
         DeclaracaoFuncoesEVariaveis outrasDeclaracoes = $5;
-
-        Variavel variavel = new Variavel(tipo, identificador, null);
-        outrasDeclaracoes.getDeclaracoesDeVariaveis().addFirst(montaDeclaracao(variavel, resto));
+        outrasDeclaracoes.getDeclaracoesDeVariaveis().addFirst(montaDeclaracao($1, declaradores));
 
         $$ = outrasDeclaracoes;
     }
     | Tipo IDENTIFICADOR ABRE_COLCHETE INT_LITERAL FECHA_COLCHETE DeclVar PONTO_E_VIRGULA DeclFuncVar {
-        TipoVariavelNo tipo = $1;
-        Token identificador = $2;
-        Integer tamanhoVetor = tokenParaInt($4);
+        List<Declarador> declaradores = $6;
+        declaradores.addFirst(new Declarador($2, tokenParaInt($4)));
 
-        List<Declarador> resto = $6;
         DeclaracaoFuncoesEVariaveis outrasDeclaracoes = $8;
-
-        Variavel variavel = new Variavel(tipo, identificador, tamanhoVetor);
-        outrasDeclaracoes.getDeclaracoesDeVariaveis().addFirst(montaDeclaracao(variavel, resto));
+        outrasDeclaracoes.getDeclaracoesDeVariaveis().addFirst(montaDeclaracao($1, declaradores));
 
         $$ = outrasDeclaracoes;
     }
@@ -207,22 +209,22 @@ ListaParametros:
 ListaParametrosCont:
       Tipo IDENTIFICADOR {
         List<ParametroFuncao> parametros = new LinkedList<>();
-        parametros.add(new ParametroFuncao($2, $1, false));
+        parametros.add(new ParametroFuncao($2, $1));
         $$ = parametros;
     }
     | Tipo IDENTIFICADOR ABRE_COLCHETE FECHA_COLCHETE {
         List<ParametroFuncao> parametros = new LinkedList<>();
-        parametros.add(new ParametroFuncao($2, $1, true));
+        parametros.add(new ParametroFuncao($2, new TipoVetorNo($1, null)));
         $$ = parametros;
     }
     | Tipo IDENTIFICADOR VIRGULA ListaParametrosCont {
         List<ParametroFuncao> parametros = $4;
-        parametros.addFirst(new ParametroFuncao($2, $1, false));
+        parametros.addFirst(new ParametroFuncao($2, $1));
         $$ = parametros;
     }
     | Tipo IDENTIFICADOR ABRE_COLCHETE FECHA_COLCHETE VIRGULA ListaParametrosCont {
         List<ParametroFuncao> parametros = $6;
-        parametros.addFirst(new ParametroFuncao($2, $1, true));
+        parametros.addFirst(new ParametroFuncao($2, new TipoVetorNo($1, null)));
         $$ = parametros;
     }
     ;
@@ -241,45 +243,24 @@ ListaDeclVar:
         $$ = new DeclaracaoVariavelEmBloco();
     }
     | Tipo IDENTIFICADOR DeclVar PONTO_E_VIRGULA ListaDeclVar {
-        Variavel variavel = new Variavel($1, $2, null);
+        List<Declarador> declaradores = $3;
+        declaradores.addFirst(new Declarador($2, null));
 
-        List<Declarador> outrosDeclaradores = $3;
-
-        DeclaracaoDeVariavel essa = montaDeclaracao(variavel, outrosDeclaradores);
-        DeclaracaoVariavelEmBloco outrasDeclaracoes = $5;
-        outrasDeclaracoes.getDeclaracoesDeVariaveis().addFirst(essa);
-
-        DeclaracaoVariavelEmBloco declaracaoVariavelEmBloco = new DeclaracaoVariavelEmBloco(
-            variavel.getTipoNo().getToken(),
-            outrasDeclaracoes.getDeclaracoesDeVariaveis()
-        );
-
-        $$ = declaracaoVariavelEmBloco;
+        $$ = adicionaDeclaracao(montaDeclaracao($1, declaradores), $5);
     }
     | Tipo IDENTIFICADOR ABRE_COLCHETE INT_LITERAL FECHA_COLCHETE DeclVar PONTO_E_VIRGULA ListaDeclVar {
-        Token tokenVariavel = $2;
-        Variavel variavel = new Variavel($1, tokenVariavel, tokenParaInt($4));
+        List<Declarador> declaradores = $6;
+        declaradores.addFirst(new Declarador($2, tokenParaInt($4)));
 
-        List<Declarador> outrosDeclaradores = $6;
-
-        DeclaracaoDeVariavel essa = montaDeclaracao(variavel, outrosDeclaradores);
-        DeclaracaoVariavelEmBloco outrasDeclaracoes = $8;
-        outrasDeclaracoes.getDeclaracoesDeVariaveis().addFirst(essa);
-
-        DeclaracaoVariavelEmBloco declaracaoVariavelEmBloco = new DeclaracaoVariavelEmBloco(
-            variavel.getTipoNo().getToken(),
-            outrasDeclaracoes.getDeclaracoesDeVariaveis()
-        );
-
-        $$ = declaracaoVariavelEmBloco;
+        $$ = adicionaDeclaracao(montaDeclaracao($1, declaradores), $8);
     }
     ;
 
 Tipo:
-      INT { $$ = new TipoVariavelNo($1, TipoVariavel.INTEIRO); }
-    | FLUT { $$ = new TipoVariavelNo($1, TipoVariavel.FLUTUANTE); }
-    | CAR { $$ = new TipoVariavelNo($1, TipoVariavel.CARACTERE); }
-    | VAZIO { $$ = new TipoVariavelNo($1, TipoVariavel.VAZIO); }
+      INT { $$ = new TipoPrimitivoNo($1, TipoPrimitivo.INTEIRO); }
+    | FLUT { $$ = new TipoPrimitivoNo($1, TipoPrimitivo.FLUTUANTE); }
+    | CAR { $$ = new TipoPrimitivoNo($1, TipoPrimitivo.CARACTERE); }
+    | VAZIO { $$ = new TipoPrimitivoNo($1, TipoPrimitivo.VAZIO); }
     ;
 
 ListaComando:
@@ -449,7 +430,7 @@ MulExpr:
 ConvExpr:
       UnExpr
     | ConvExpr COMO Tipo {
-        $$ = new ExpressaoConversao($2, $1, $3.getTipo());
+        $$ = new ExpressaoConversao($2, $1, $3);
     }
     ;
 
