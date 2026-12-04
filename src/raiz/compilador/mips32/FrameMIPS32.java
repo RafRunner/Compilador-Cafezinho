@@ -4,6 +4,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 
+import src.raiz.compilador.layout.Medida;
 import src.raiz.ast.NoSintatico;
 import src.raiz.ast.ParametroFuncao;
 import src.raiz.ast.Variavel;
@@ -28,9 +29,6 @@ import src.raiz.semantica.SimboloParametro;
 import src.raiz.semantica.SimboloVariavel;
 import src.raiz.semantica.SimboloVariavelGlobal;
 import src.raiz.semantica.SimboloVariavelLocal;
-import src.raiz.tipos.Tipo;
-import src.raiz.tipos.TipoPrimitivo;
-import src.raiz.tipos.TipoVetor;
 
 // Layout do frame de uma função ou do bloco programa: onde cada parâmetro e variável local fica em relação ao $fp,
 // e quanto espaço o prólogo precisa reservar. Blocos irmãos nunca existem ao mesmo tempo, então reaproveitam o
@@ -137,49 +135,23 @@ final class FrameMIPS32 {
         return tamanho;
     }
 
-    // Quantos bytes a variável ocupa: no frame, para locais e parâmetros, ou no segmento de dados, para globais
+    // Quantos bytes a variável ocupa: no frame, para locais e parâmetros, ou no segmento de dados, para globais.
+    // O tamanho dos valores vem do layout; arredondar para palavras é regra do frame, não do tipo
     static int tamanhoVariavel(SimboloVariavel simbolo) {
         return switch (simbolo) {
-            // Um valor, ou o endereço do vetor de quem chamou: os elementos ficam no frame de quem chamou
+            // Cada parâmetro ocupa um slot de palavra da área de argumentos, mesmo um car. O de um vetor guarda o
+            // endereço do vetor de quem chamou: os elementos ficam no frame de quem chamou
             case SimboloParametro ignored -> TAMANHO_PALAVRA;
             case SimboloVariavelLocal local -> {
                 if (local.isVetor()) {
-                    int tamanhoExato = getEspacoMemoria(local.getTipo());
                     // Arredonda para múltiplo de 4, para a variável seguinte continuar alinhada (ex: car c[5] ocupa 8)
-                    yield arredondaParaPalavra(tamanhoExato);
+                    yield Medida.alinhar(AlvoMIPS32.LAYOUT.medida(local.getTipo()).tamanho(), TAMANHO_PALAVRA);
                 }
                 // Escalares ocupam uma palavra, inclusive car: ele é lido e escrito no primeiro byte do espaço
                 yield TAMANHO_PALAVRA;
             }
             // Sem arredondamento: o .align 2 antes de cada global alinha a seguinte
-            case SimboloVariavelGlobal global -> getEspacoMemoria(global.getTipo());
+            case SimboloVariavelGlobal global -> AlvoMIPS32.LAYOUT.medida(global.getTipo()).tamanho();
         };
-    }
-
-    // Quantos bytes um valor do tipo ocupa na memória. Na pilha de expressões todo valor ocupa uma palavra
-    static int getEspacoMemoria(Tipo tipo) {
-        return switch (tipo) {
-            case TipoPrimitivo primitivo -> getEspacoMemoria(primitivo);
-            // Os elementos ficam lado a lado, sem espaço entre eles
-            case TipoVetor vetor -> {
-                if (!vetor.isTamanhoConhecido()) {
-                    throw new BugCompilador("Vetor sem tamanho conhecido não ocupa espaço próprio: " + vetor);
-                }
-                yield getEspacoMemoria(vetor.elemento()) * vetor.tamanho();
-            }
-        };
-    }
-
-    private static int getEspacoMemoria(TipoPrimitivo tipo) {
-        return switch (tipo) {
-            case INTEIRO, STRING -> 4; // int tem 32 bits; uma string é o endereço dos seus bytes
-            case CARACTERE -> 1;
-            case FLUTUANTE -> 4;       // precisão simples
-            case VAZIO -> throw new BugCompilador("Tipo vazio sendo usado como valor!");
-        };
-    }
-
-    private static int arredondaParaPalavra(int tamanho) {
-        return (tamanho + TAMANHO_PALAVRA - 1) / TAMANHO_PALAVRA * TAMANHO_PALAVRA;
     }
 }

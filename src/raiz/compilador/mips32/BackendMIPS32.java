@@ -13,6 +13,7 @@ import src.raiz.token.Token;
 import src.raiz.util.AstUtil;
 import src.raiz.tipos.Tipo;
 import src.raiz.tipos.TipoPrimitivo;
+import src.raiz.tipos.TipoVetor;
 
 import java.nio.charset.StandardCharsets;
 import java.util.*;
@@ -313,25 +314,36 @@ public class BackendMIPS32 implements Backend {
         };
     }
 
-    // Avalia o índice e devolve um temporário com o endereço do elemento: base + índice * tamanho do elemento.
+    // Avalia o índice e devolve um temporário com o endereço do elemento: base + índice * passo do vetor.
     // Toda leitura e escrita de elemento de vetor passa por aqui, então é aqui que a checagem de limites da #20 entra
     private Local enderecoElemento(ExpressaoIdentificador vetor) {
         SimboloVariavel simbolo = vetor.getSimbolo();
+        int passo = AlvoMIPS32.LAYOUT.passo((TipoVetor) simbolo.getTipo());
         Local indice = avaliar(vetor.getIndex());
         // O destino é alocado com o índice ainda vivo, para não ser o mesmo registrador: a base é escrita antes de o
         // índice ser somado
         Local endereco = produzir(Banco.INTEIROS, destino -> {
             RegMIPS32 registradorIndice = ler(indice, Banco.INTEIROS, 1);
-            // Elementos de 1 byte (car) não precisam de multiplicação
-            if (FrameMIPS32.getEspacoMemoria(vetor.getTipo()) == 4) {
-                gerador.instrucao("sll", registradorIndice, registradorIndice, 2).comentario("índice * 4 bytes");
-            }
+            multiplicaPorPasso(registradorIndice, passo);
             carregaEnderecoVetor(simbolo, destino);
             gerador.instrucao("addu", destino, destino, registradorIndice)
                     .comentario("endereço de " + simbolo.getNome() + "[índice]");
         });
         alocador.liberar(indice);
         return endereco;
+    }
+
+    // Elementos de 1 byte (car) não precisam de multiplicação, e potências de 2 viram um deslocamento
+    private void multiplicaPorPasso(RegMIPS32 indice, int passo) {
+        if (passo == 1) {
+            return;
+        }
+        String comentario = "índice * " + passo + " bytes";
+        if (Integer.bitCount(passo) == 1) {
+            gerador.instrucao("sll", indice, indice, Integer.numberOfTrailingZeros(passo)).comentario(comentario);
+        } else {
+            gerador.instrucao("mul", indice, indice, passo).comentario(comentario);
+        }
     }
 
     // O valor de uma variável ou de um elemento de vetor, copiado para um temporário
