@@ -1,6 +1,6 @@
 package src.raiz.semantica;
 
-import src.raiz.ast.TipoVariavel;
+import src.raiz.tipos.Tipo;
 
-public record ParametroFuncaoNativa(TipoVariavel tipo, String nome) {
+public record ParametroFuncaoNativa(Tipo tipo, String nome) {
 }

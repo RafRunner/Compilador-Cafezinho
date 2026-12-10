@@ -2,30 +2,29 @@ package src.raiz.ast;
 
 import src.raiz.erros.BugCompilador;
 import src.raiz.semantica.SimboloVariavel;
+import src.raiz.tipos.Tipo;
 import src.raiz.token.Token;
 
-// Uma variável declarada explicitamente no código. Tem tipo, nome e tamanho.
+// Uma variável declarada explicitamente no código. Tem tipo e nome; se é um vetor, e de que tamanho, faz parte do tipo
 public class Variavel extends NoSintatico {
 
-    private final TipoVariavelNo tipo;
+    private final TipoNo tipo;
     private final String nome;
-    private final Integer tamanhoVetor; // se null, não é um vetor
 
     // Preenchido pelo analisador Semântico
     private SimboloVariavel simbolo;
 
-    public Variavel(TipoVariavelNo tipo, Token token, Integer tamanhoVetor) {
+    public Variavel(TipoNo tipo, Token token) {
         super(token);
         this.tipo = tipo;
         this.nome = token.lexema();
-        this.tamanhoVetor = tamanhoVetor;
     }
 
-    public TipoVariavel getTipo() {
+    public Tipo getTipo() {
         return tipo.getTipo();
     }
 
-    public TipoVariavelNo getTipoNo() {
+    public TipoNo getTipoNo() {
         return tipo;
     }
 
@@ -33,16 +32,9 @@ public class Variavel extends NoSintatico {
         return nome;
     }
 
-    public Integer getTamanhoVetor() {
-        return tamanhoVetor;
-    }
-
-    public boolean isVetor() {
-        return tamanhoVetor != null;
-    }
-
+    // A variável como aparece depois do tipo base numa declaração: "v[10]"
     public String declaracaoSemTipo() {
-        return nome + (tamanhoVetor != null ? ("[" + tamanhoVetor + "]") : "");
+        return nome + TipoVetorNo.dimensoes(tipo);
     }
 
     public void setSimbolo(SimboloVariavel simbolo) {
@@ -58,17 +50,12 @@ public class Variavel extends NoSintatico {
 
     @Override
     public String toString() {
-        String base = "Variavel { tipo: " + getTipo() + ", nome: " + nome;
-        if (tamanhoVetor == null) {
-            return base + " }";
-        } else {
-            return base + ", tamanhoVetor: " + tamanhoVetor + " }";
-        }
+        return "Variavel { tipo: " + tipo + ", nome: " + nome + " }";
     }
 
     @Override
     public String codigoOriginal() {
-        return tipo.codigoOriginal() + " " + declaracaoSemTipo();
+        return TipoVetorNo.base(tipo).codigoOriginal() + " " + declaracaoSemTipo();
     }
 
     @Override

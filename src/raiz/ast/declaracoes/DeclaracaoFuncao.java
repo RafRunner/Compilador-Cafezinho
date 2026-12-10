@@ -1,8 +1,8 @@
 package src.raiz.ast.declaracoes;
 
 import src.raiz.ast.ParametroFuncao;
-import src.raiz.ast.TipoVariavel;
-import src.raiz.ast.TipoVariavelNo;
+import src.raiz.ast.TipoNo;
+import src.raiz.tipos.Tipo;
 import src.raiz.token.Token;
 import src.raiz.util.AstUtil;
 
@@ -12,14 +12,14 @@ import java.util.List;
 // Declaração de uma função. Contem tudo necessário para chamá-la e executá-la
 public final class DeclaracaoFuncao extends Declaracao implements DeclaracaoGlobal {
 
-    private final TipoVariavelNo tipoRetorno;
+    private final TipoNo tipoRetorno;
     private final String nome;
     private final List<ParametroFuncao> parametros;
     private final BlocoDeclaracoes corpo;
 
     public DeclaracaoFuncao(
             Token token,
-            TipoVariavelNo tipoRetorno,
+            TipoNo tipoRetorno,
             BlocoDeclaracoes corpo,
             List<ParametroFuncao> parametros
     ) {
@@ -30,8 +30,12 @@ public final class DeclaracaoFuncao extends Declaracao implements DeclaracaoGlob
         this.corpo = corpo;
     }
 
-    public TipoVariavel getTipoRetorno() {
+    public Tipo getTipoRetorno() {
         return tipoRetorno.getTipo();
+    }
+
+    public TipoNo getTipoRetornoNo() {
+        return tipoRetorno;
     }
 
     public String getNome() {

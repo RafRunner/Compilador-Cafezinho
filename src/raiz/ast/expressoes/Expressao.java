@@ -1,8 +1,8 @@
 package src.raiz.ast.expressoes;
 
 import src.raiz.ast.NoSintatico;
-import src.raiz.ast.TipoVariavel;
 import src.raiz.erros.BugCompilador;
+import src.raiz.tipos.Tipo;
 import src.raiz.token.Token;
 
 // Expressao é um pedaço de código que produz um valor.
@@ -13,7 +13,7 @@ public abstract sealed class Expressao extends NoSintatico
         ExpressaoIdentificador, ExpressaoLiteral, ExpressaoTernaria, ExpressaoUnaria, ExpressaoVazio {
 
     // Tipo do valor produzido pela expressão, preenchido pelo AnalisadorSemantico
-    private TipoVariavel tipo;
+    private Tipo tipo;
     // Indica se a expressão no código original estava entre parenteses. Não muda nada
     // na análise ou no backend, pq a estrutura da AST dita a sequência de análise/geração
     private boolean emParenteses;
@@ -23,14 +23,14 @@ public abstract sealed class Expressao extends NoSintatico
         this.emParenteses = false;
     }
 
-    public TipoVariavel getTipo() {
+    public Tipo getTipo() {
         if (tipo == null) {
             throw new BugCompilador("Expressão sem tipo, a análise semântica não foi feita: " + codigoOriginal());
         }
         return tipo;
     }
 
-    public void setTipo(TipoVariavel tipo) {
+    public void setTipo(Tipo tipo) {
         this.tipo = tipo;
     }
 

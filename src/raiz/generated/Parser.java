@@ -44,12 +44,12 @@ import java.util.ArrayList;
 /* "parser.y":12  */
 
     import java.util.*;
-    import java.util.stream.Stream;
     import src.raiz.token.*;
     import src.raiz.ast.*;
     import src.raiz.ast.comandos.*;
     import src.raiz.ast.expressoes.*;
     import src.raiz.ast.declaracoes.*;
+    import src.raiz.tipos.TipoPrimitivo;
 
 /* "src/raiz/generated/Parser.java":55  */
 
@@ -639,7 +639,7 @@ import java.util.ArrayList;
       {
           case 2: /* Programa: DeclFuncVar DeclProg  */
   if (yyn == 2)
-    /* "parser.y":118  */
+    /* "parser.y":127  */
                            {
         // Última regra a ser derivada. Termina de montar o programa.
         programa = new Programa(((DeclaracaoFuncoesEVariaveis)(yystack.valueAt (1))), ((BlocoPrograma)(yystack.valueAt (0))));
@@ -649,7 +649,7 @@ import java.util.ArrayList;
 
   case 3: /* DeclFuncVar: %empty  */
   if (yyn == 3)
-    /* "parser.y":125  */
+    /* "parser.y":134  */
              {
         yyval = new DeclaracaoFuncoesEVariaveis();
     };
@@ -658,16 +658,13 @@ import java.util.ArrayList;
 
   case 4: /* DeclFuncVar: Tipo IDENTIFICADOR DeclVar PONTO_E_VIRGULA DeclFuncVar  */
   if (yyn == 4)
-    /* "parser.y":128  */
+    /* "parser.y":137  */
                                                              {
-        TipoVariavelNo tipo = ((TipoVariavelNo)(yystack.valueAt (4)));
-        Token identificador = ((Token)(yystack.valueAt (3)));
+        List<Declarador> declaradores = ((List<Declarador>)(yystack.valueAt (2)));
+        declaradores.addFirst(new Declarador(((Token)(yystack.valueAt (3))), null));
 
-        List<Declarador> resto = ((List<Declarador>)(yystack.valueAt (2)));
         DeclaracaoFuncoesEVariaveis outrasDeclaracoes = ((DeclaracaoFuncoesEVariaveis)(yystack.valueAt (0)));
-
-        Variavel variavel = new Variavel(tipo, identificador, null);
-        outrasDeclaracoes.getDeclaracoesDeVariaveis().addFirst(montaDeclaracao(variavel, resto));
+        outrasDeclaracoes.getDeclaracoesDeVariaveis().addFirst(montaDeclaracao(((TipoNo)(yystack.valueAt (4))), declaradores));
 
         yyval = outrasDeclaracoes;
     };
@@ -676,17 +673,13 @@ import java.util.ArrayList;
 
   case 5: /* DeclFuncVar: Tipo IDENTIFICADOR ABRE_COLCHETE INT_LITERAL FECHA_COLCHETE DeclVar PONTO_E_VIRGULA DeclFuncVar  */
   if (yyn == 5)
-    /* "parser.y":140  */
+    /* "parser.y":146  */
                                                                                                       {
-        TipoVariavelNo tipo = ((TipoVariavelNo)(yystack.valueAt (7)));
-        Token identificador = ((Token)(yystack.valueAt (6)));
-        Integer tamanhoVetor = tokenParaInt(((Token)(yystack.valueAt (4))));
+        List<Declarador> declaradores = ((List<Declarador>)(yystack.valueAt (2)));
+        declaradores.addFirst(new Declarador(((Token)(yystack.valueAt (6))), tokenParaInt(((Token)(yystack.valueAt (4))))));
 
-        List<Declarador> resto = ((List<Declarador>)(yystack.valueAt (2)));
         DeclaracaoFuncoesEVariaveis outrasDeclaracoes = ((DeclaracaoFuncoesEVariaveis)(yystack.valueAt (0)));
-
-        Variavel variavel = new Variavel(tipo, identificador, tamanhoVetor);
-        outrasDeclaracoes.getDeclaracoesDeVariaveis().addFirst(montaDeclaracao(variavel, resto));
+        outrasDeclaracoes.getDeclaracoesDeVariaveis().addFirst(montaDeclaracao(((TipoNo)(yystack.valueAt (7))), declaradores));
 
         yyval = outrasDeclaracoes;
     };
@@ -695,9 +688,9 @@ import java.util.ArrayList;
 
   case 6: /* DeclFuncVar: Tipo IDENTIFICADOR DeclFunc DeclFuncVar  */
   if (yyn == 6)
-    /* "parser.y":153  */
+    /* "parser.y":155  */
                                               {
-        DeclaracaoFuncao declaracaoFuncao = new DeclaracaoFuncao(((Token)(yystack.valueAt (2))), ((TipoVariavelNo)(yystack.valueAt (3))), ((ParametrosECorpo)(yystack.valueAt (1))).corpo(), ((ParametrosECorpo)(yystack.valueAt (1))).parametros());
+        DeclaracaoFuncao declaracaoFuncao = new DeclaracaoFuncao(((Token)(yystack.valueAt (2))), ((TipoNo)(yystack.valueAt (3))), ((ParametrosECorpo)(yystack.valueAt (1))).corpo(), ((ParametrosECorpo)(yystack.valueAt (1))).parametros());
 
         DeclaracaoFuncoesEVariaveis outrasDeclaracoes = ((DeclaracaoFuncoesEVariaveis)(yystack.valueAt (0)));
         outrasDeclaracoes.getDeclaracoesDeFuncoes().addFirst(declaracaoFuncao);
@@ -709,7 +702,7 @@ import java.util.ArrayList;
 
   case 7: /* DeclProg: PROGRAMA Bloco  */
   if (yyn == 7)
-    /* "parser.y":164  */
+    /* "parser.y":166  */
                      {
         yyval = new BlocoPrograma(((Token)(yystack.valueAt (1))), ((BlocoDeclaracoes)(yystack.valueAt (0))));
     };
@@ -718,7 +711,7 @@ import java.util.ArrayList;
 
   case 8: /* DeclVar: %empty  */
   if (yyn == 8)
-    /* "parser.y":170  */
+    /* "parser.y":172  */
              {
         yyval = new LinkedList<>();
     };
@@ -727,7 +720,7 @@ import java.util.ArrayList;
 
   case 9: /* DeclVar: VIRGULA IDENTIFICADOR DeclVar  */
   if (yyn == 9)
-    /* "parser.y":173  */
+    /* "parser.y":175  */
                                     {
         Token identificador = ((Token)(yystack.valueAt (1)));
         List<Declarador> declaradores = ((List<Declarador>)(yystack.valueAt (0)));
@@ -742,7 +735,7 @@ import java.util.ArrayList;
 
   case 10: /* DeclVar: VIRGULA IDENTIFICADOR ABRE_COLCHETE INT_LITERAL FECHA_COLCHETE DeclVar  */
   if (yyn == 10)
-    /* "parser.y":182  */
+    /* "parser.y":184  */
                                                                              {
         Token identificador = ((Token)(yystack.valueAt (4)));
         Integer tamanhoVetor = tokenParaInt(((Token)(yystack.valueAt (2))));
@@ -758,7 +751,7 @@ import java.util.ArrayList;
 
   case 11: /* DeclFunc: ABRE_PARENTESES ListaParametros FECHA_PARENTESES Bloco  */
   if (yyn == 11)
-    /* "parser.y":195  */
+    /* "parser.y":197  */
                                                              {
         yyval = new ParametrosECorpo(((List<ParametroFuncao>)(yystack.valueAt (2))), ((BlocoDeclaracoes)(yystack.valueAt (0))));
     };
@@ -767,7 +760,7 @@ import java.util.ArrayList;
 
   case 12: /* ListaParametros: %empty  */
   if (yyn == 12)
-    /* "parser.y":201  */
+    /* "parser.y":203  */
              {
         yyval = new LinkedList<>();
     };
@@ -776,10 +769,10 @@ import java.util.ArrayList;
 
   case 14: /* ListaParametrosCont: Tipo IDENTIFICADOR  */
   if (yyn == 14)
-    /* "parser.y":208  */
+    /* "parser.y":210  */
                          {
         List<ParametroFuncao> parametros = new LinkedList<>();
-        parametros.add(new ParametroFuncao(((Token)(yystack.valueAt (0))), ((TipoVariavelNo)(yystack.valueAt (1))), false));
+        parametros.add(new ParametroFuncao(((Token)(yystack.valueAt (0))), ((TipoNo)(yystack.valueAt (1)))));
         yyval = parametros;
     };
   break;
@@ -787,10 +780,10 @@ import java.util.ArrayList;
 
   case 15: /* ListaParametrosCont: Tipo IDENTIFICADOR ABRE_COLCHETE FECHA_COLCHETE  */
   if (yyn == 15)
-    /* "parser.y":213  */
+    /* "parser.y":215  */
                                                       {
         List<ParametroFuncao> parametros = new LinkedList<>();
-        parametros.add(new ParametroFuncao(((Token)(yystack.valueAt (2))), ((TipoVariavelNo)(yystack.valueAt (3))), true));
+        parametros.add(new ParametroFuncao(((Token)(yystack.valueAt (2))), new TipoVetorNo(((TipoNo)(yystack.valueAt (3))), null)));
         yyval = parametros;
     };
   break;
@@ -798,10 +791,10 @@ import java.util.ArrayList;
 
   case 16: /* ListaParametrosCont: Tipo IDENTIFICADOR VIRGULA ListaParametrosCont  */
   if (yyn == 16)
-    /* "parser.y":218  */
+    /* "parser.y":220  */
                                                      {
         List<ParametroFuncao> parametros = ((List<ParametroFuncao>)(yystack.valueAt (0)));
-        parametros.addFirst(new ParametroFuncao(((Token)(yystack.valueAt (2))), ((TipoVariavelNo)(yystack.valueAt (3))), false));
+        parametros.addFirst(new ParametroFuncao(((Token)(yystack.valueAt (2))), ((TipoNo)(yystack.valueAt (3)))));
         yyval = parametros;
     };
   break;
@@ -809,10 +802,10 @@ import java.util.ArrayList;
 
   case 17: /* ListaParametrosCont: Tipo IDENTIFICADOR ABRE_COLCHETE FECHA_COLCHETE VIRGULA ListaParametrosCont  */
   if (yyn == 17)
-    /* "parser.y":223  */
+    /* "parser.y":225  */
                                                                                   {
         List<ParametroFuncao> parametros = ((List<ParametroFuncao>)(yystack.valueAt (0)));
-        parametros.addFirst(new ParametroFuncao(((Token)(yystack.valueAt (4))), ((TipoVariavelNo)(yystack.valueAt (5))), true));
+        parametros.addFirst(new ParametroFuncao(((Token)(yystack.valueAt (4))), new TipoVetorNo(((TipoNo)(yystack.valueAt (5))), null)));
         yyval = parametros;
     };
   break;
@@ -820,7 +813,7 @@ import java.util.ArrayList;
 
   case 18: /* Bloco: ABRE_CHAVE ListaDeclVar ListaComando FECHA_CHAVE  */
   if (yyn == 18)
-    /* "parser.y":231  */
+    /* "parser.y":233  */
                                                        {
         yyval = new BlocoDeclaracoes(((Token)(yystack.valueAt (3))), ((DeclaracaoVariavelEmBloco)(yystack.valueAt (2))), ((List<Comando>)(yystack.valueAt (1))));
     };
@@ -829,7 +822,7 @@ import java.util.ArrayList;
 
   case 19: /* Bloco: ABRE_CHAVE ListaDeclVar FECHA_CHAVE  */
   if (yyn == 19)
-    /* "parser.y":234  */
+    /* "parser.y":236  */
                                           {
         yyval = new BlocoDeclaracoes(((Token)(yystack.valueAt (2))), ((DeclaracaoVariavelEmBloco)(yystack.valueAt (1))), List.of());
     };
@@ -838,7 +831,7 @@ import java.util.ArrayList;
 
   case 20: /* ListaDeclVar: %empty  */
   if (yyn == 20)
-    /* "parser.y":240  */
+    /* "parser.y":242  */
              {
         yyval = new DeclaracaoVariavelEmBloco();
     };
@@ -847,80 +840,59 @@ import java.util.ArrayList;
 
   case 21: /* ListaDeclVar: Tipo IDENTIFICADOR DeclVar PONTO_E_VIRGULA ListaDeclVar  */
   if (yyn == 21)
-    /* "parser.y":243  */
+    /* "parser.y":245  */
                                                               {
-        Variavel variavel = new Variavel(((TipoVariavelNo)(yystack.valueAt (4))), ((Token)(yystack.valueAt (3))), null);
+        List<Declarador> declaradores = ((List<Declarador>)(yystack.valueAt (2)));
+        declaradores.addFirst(new Declarador(((Token)(yystack.valueAt (3))), null));
 
-        List<Declarador> outrosDeclaradores = ((List<Declarador>)(yystack.valueAt (2)));
-
-        DeclaracaoDeVariavel essa = montaDeclaracao(variavel, outrosDeclaradores);
-        DeclaracaoVariavelEmBloco outrasDeclaracoes = ((DeclaracaoVariavelEmBloco)(yystack.valueAt (0)));
-        outrasDeclaracoes.getDeclaracoesDeVariaveis().addFirst(essa);
-
-        DeclaracaoVariavelEmBloco declaracaoVariavelEmBloco = new DeclaracaoVariavelEmBloco(
-            variavel.getTipoNo().getToken(),
-            outrasDeclaracoes.getDeclaracoesDeVariaveis()
-        );
-
-        yyval = declaracaoVariavelEmBloco;
+        yyval = adicionaDeclaracao(montaDeclaracao(((TipoNo)(yystack.valueAt (4))), declaradores), ((DeclaracaoVariavelEmBloco)(yystack.valueAt (0))));
     };
   break;
 
 
   case 22: /* ListaDeclVar: Tipo IDENTIFICADOR ABRE_COLCHETE INT_LITERAL FECHA_COLCHETE DeclVar PONTO_E_VIRGULA ListaDeclVar  */
   if (yyn == 22)
-    /* "parser.y":259  */
+    /* "parser.y":251  */
                                                                                                        {
-        Token tokenVariavel = ((Token)(yystack.valueAt (6)));
-        Variavel variavel = new Variavel(((TipoVariavelNo)(yystack.valueAt (7))), tokenVariavel, tokenParaInt(((Token)(yystack.valueAt (4)))));
+        List<Declarador> declaradores = ((List<Declarador>)(yystack.valueAt (2)));
+        declaradores.addFirst(new Declarador(((Token)(yystack.valueAt (6))), tokenParaInt(((Token)(yystack.valueAt (4))))));
 
-        List<Declarador> outrosDeclaradores = ((List<Declarador>)(yystack.valueAt (2)));
-
-        DeclaracaoDeVariavel essa = montaDeclaracao(variavel, outrosDeclaradores);
-        DeclaracaoVariavelEmBloco outrasDeclaracoes = ((DeclaracaoVariavelEmBloco)(yystack.valueAt (0)));
-        outrasDeclaracoes.getDeclaracoesDeVariaveis().addFirst(essa);
-
-        DeclaracaoVariavelEmBloco declaracaoVariavelEmBloco = new DeclaracaoVariavelEmBloco(
-            variavel.getTipoNo().getToken(),
-            outrasDeclaracoes.getDeclaracoesDeVariaveis()
-        );
-
-        yyval = declaracaoVariavelEmBloco;
+        yyval = adicionaDeclaracao(montaDeclaracao(((TipoNo)(yystack.valueAt (7))), declaradores), ((DeclaracaoVariavelEmBloco)(yystack.valueAt (0))));
     };
   break;
 
 
   case 23: /* Tipo: INT  */
   if (yyn == 23)
-    /* "parser.y":279  */
-          { yyval = new TipoVariavelNo(((Token)(yystack.valueAt (0))), TipoVariavel.INTEIRO); };
+    /* "parser.y":260  */
+          { yyval = new TipoPrimitivoNo(((Token)(yystack.valueAt (0))), TipoPrimitivo.INTEIRO); };
   break;
 
 
   case 24: /* Tipo: FLUT  */
   if (yyn == 24)
-    /* "parser.y":280  */
-           { yyval = new TipoVariavelNo(((Token)(yystack.valueAt (0))), TipoVariavel.FLUTUANTE); };
+    /* "parser.y":261  */
+           { yyval = new TipoPrimitivoNo(((Token)(yystack.valueAt (0))), TipoPrimitivo.FLUTUANTE); };
   break;
 
 
   case 25: /* Tipo: CAR  */
   if (yyn == 25)
-    /* "parser.y":281  */
-          { yyval = new TipoVariavelNo(((Token)(yystack.valueAt (0))), TipoVariavel.CARACTERE); };
+    /* "parser.y":262  */
+          { yyval = new TipoPrimitivoNo(((Token)(yystack.valueAt (0))), TipoPrimitivo.CARACTERE); };
   break;
 
 
   case 26: /* Tipo: VAZIO  */
   if (yyn == 26)
-    /* "parser.y":282  */
-            { yyval = new TipoVariavelNo(((Token)(yystack.valueAt (0))), TipoVariavel.VAZIO); };
+    /* "parser.y":263  */
+            { yyval = new TipoPrimitivoNo(((Token)(yystack.valueAt (0))), TipoPrimitivo.VAZIO); };
   break;
 
 
   case 27: /* ListaComando: Comando  */
   if (yyn == 27)
-    /* "parser.y":286  */
+    /* "parser.y":267  */
               {
         List<Comando> comandos = new LinkedList<>();
         comandos.addFirst(((Comando)(yystack.valueAt (0))));
@@ -931,7 +903,7 @@ import java.util.ArrayList;
 
   case 28: /* ListaComando: Comando ListaComando  */
   if (yyn == 28)
-    /* "parser.y":291  */
+    /* "parser.y":272  */
                             {
         List<Comando> comandos = ((List<Comando>)(yystack.valueAt (0)));
         comandos.addFirst(((Comando)(yystack.valueAt (1))));
@@ -942,7 +914,7 @@ import java.util.ArrayList;
 
   case 29: /* Comando: PONTO_E_VIRGULA  */
   if (yyn == 29)
-    /* "parser.y":299  */
+    /* "parser.y":280  */
                       {
         yyval = new ComandoVazio(((Token)(yystack.valueAt (0))));
     };
@@ -951,7 +923,7 @@ import java.util.ArrayList;
 
   case 30: /* Comando: Expr PONTO_E_VIRGULA  */
   if (yyn == 30)
-    /* "parser.y":302  */
+    /* "parser.y":283  */
                            {
         Expressao expressao = ((Expressao)(yystack.valueAt (1)));
         yyval = new ComandoComExpressao(expressao);
@@ -961,7 +933,7 @@ import java.util.ArrayList;
 
   case 31: /* Comando: RETORNE PONTO_E_VIRGULA  */
   if (yyn == 31)
-    /* "parser.y":306  */
+    /* "parser.y":287  */
                               {
         yyval = new ComandoRetorno(((Token)(yystack.valueAt (1))), new ExpressaoVazio());
     };
@@ -970,7 +942,7 @@ import java.util.ArrayList;
 
   case 32: /* Comando: RETORNE Expr PONTO_E_VIRGULA  */
   if (yyn == 32)
-    /* "parser.y":309  */
+    /* "parser.y":290  */
                                    {
         Expressao expressao = ((Expressao)(yystack.valueAt (1)));
         yyval = new ComandoRetorno(((Token)(yystack.valueAt (2))), expressao);
@@ -980,7 +952,7 @@ import java.util.ArrayList;
 
   case 33: /* Comando: LEIA ListLValueExpr PONTO_E_VIRGULA  */
   if (yyn == 33)
-    /* "parser.y":313  */
+    /* "parser.y":294  */
                                           {
         yyval = comandoOuBloco(((Token)(yystack.valueAt (2))), ((List<ExpressaoIdentificador>)(yystack.valueAt (1))).stream().map(lvalue -> new ComandoLeia(((Token)(yystack.valueAt (2))), lvalue)).toList());
     };
@@ -989,7 +961,7 @@ import java.util.ArrayList;
 
   case 34: /* Comando: ESCREVA ListExpr PONTO_E_VIRGULA  */
   if (yyn == 34)
-    /* "parser.y":316  */
+    /* "parser.y":297  */
                                        {
         yyval = comandoOuBloco(((Token)(yystack.valueAt (2))), ((List<Expressao>)(yystack.valueAt (1))).stream().map(expr -> new ComandoEscreva(((Token)(yystack.valueAt (2))), expr)).toList());
     };
@@ -998,7 +970,7 @@ import java.util.ArrayList;
 
   case 35: /* Comando: NOVALINHA PONTO_E_VIRGULA  */
   if (yyn == 35)
-    /* "parser.y":319  */
+    /* "parser.y":300  */
                                 {
         yyval = new ComandoNovalinha(((Token)(yystack.valueAt (1))));
     };
@@ -1007,7 +979,7 @@ import java.util.ArrayList;
 
   case 36: /* Comando: CONTINUE PONTO_E_VIRGULA  */
   if (yyn == 36)
-    /* "parser.y":322  */
+    /* "parser.y":303  */
                                {
         yyval = new ComandoContinue(((Token)(yystack.valueAt (1))));
     };
@@ -1016,7 +988,7 @@ import java.util.ArrayList;
 
   case 37: /* Comando: PARE PONTO_E_VIRGULA  */
   if (yyn == 37)
-    /* "parser.y":325  */
+    /* "parser.y":306  */
                            {
         yyval = new ComandoPare(((Token)(yystack.valueAt (1))));
     };
@@ -1025,7 +997,7 @@ import java.util.ArrayList;
 
   case 38: /* Comando: SE ABRE_PARENTESES Expr FECHA_PARENTESES ENTAO Comando  */
   if (yyn == 38)
-    /* "parser.y":328  */
+    /* "parser.y":309  */
                                                                          {
         yyval = new ComandoSe(((Token)(yystack.valueAt (5))), ((Expressao)(yystack.valueAt (3))), ((Comando)(yystack.valueAt (0))));
     };
@@ -1034,7 +1006,7 @@ import java.util.ArrayList;
 
   case 39: /* Comando: SE ABRE_PARENTESES Expr FECHA_PARENTESES ENTAO Comando SENAO Comando  */
   if (yyn == 39)
-    /* "parser.y":331  */
+    /* "parser.y":312  */
                                                                            {
         yyval = new ComandoSe(((Token)(yystack.valueAt (7))), ((Expressao)(yystack.valueAt (5))), ((Comando)(yystack.valueAt (2))), ((Comando)(yystack.valueAt (0))));
     };
@@ -1043,7 +1015,7 @@ import java.util.ArrayList;
 
   case 40: /* Comando: ENQUANTO ABRE_PARENTESES Expr FECHA_PARENTESES EXECUTE Comando  */
   if (yyn == 40)
-    /* "parser.y":334  */
+    /* "parser.y":315  */
                                                                      {
         yyval = new ComandoEnquanto(((Token)(yystack.valueAt (5))), ((Expressao)(yystack.valueAt (3))), ((Comando)(yystack.valueAt (0))));
     };
@@ -1052,7 +1024,7 @@ import java.util.ArrayList;
 
   case 41: /* Comando: Bloco  */
   if (yyn == 41)
-    /* "parser.y":337  */
+    /* "parser.y":318  */
             {
         BlocoDeclaracoes bloco = ((BlocoDeclaracoes)(yystack.valueAt (0)));
         yyval = new ComandoBloco(bloco.getToken(), bloco);
@@ -1062,7 +1034,7 @@ import java.util.ArrayList;
 
   case 42: /* Comando: PARA ABRE_PARENTESES MaybeExpr PONTO_E_VIRGULA MaybeExpr PONTO_E_VIRGULA MaybeExpr FECHA_PARENTESES EXECUTE Comando  */
   if (yyn == 42)
-    /* "parser.y":341  */
+    /* "parser.y":322  */
                                                                                                                           {
         Token para = ((Token)(yystack.valueAt (9)));
         Expressao expressaoInicializacao = ((Expressao)(yystack.valueAt (7)));
@@ -1085,7 +1057,7 @@ import java.util.ArrayList;
 
   case 43: /* MaybeExpr: %empty  */
   if (yyn == 43)
-    /* "parser.y":361  */
+    /* "parser.y":342  */
              {
         yyval = new ExpressaoVazio();
     };
@@ -1094,7 +1066,7 @@ import java.util.ArrayList;
 
   case 47: /* AssignExpr: LValueExpr ATRIBUICAO AssignExpr  */
   if (yyn == 47)
-    /* "parser.y":373  */
+    /* "parser.y":354  */
                                        {
         ExpressaoIdentificador identificador = ((ExpressaoIdentificador)(yystack.valueAt (2)));
         yyval = new ExpressaoAtribuicao(((Token)(yystack.valueAt (1))), identificador, ((Expressao)(yystack.valueAt (0))));
@@ -1104,7 +1076,7 @@ import java.util.ArrayList;
 
   case 49: /* CondExpr: OrExpr TERNARIO Expr DOIS_PONTOS CondExpr  */
   if (yyn == 49)
-    /* "parser.y":381  */
+    /* "parser.y":362  */
                                                 {
         yyval = new ExpressaoTernaria(((Token)(yystack.valueAt (3))), ((Expressao)(yystack.valueAt (4))), ((Expressao)(yystack.valueAt (2))), ((Expressao)(yystack.valueAt (0))));
     };
@@ -1113,7 +1085,7 @@ import java.util.ArrayList;
 
   case 51: /* OrExpr: OrExpr OU AndExpr  */
   if (yyn == 51)
-    /* "parser.y":388  */
+    /* "parser.y":369  */
                         {
         yyval = new ExpressaoBinaria(((Token)(yystack.valueAt (1))), OperadorBinario.OU, ((Expressao)(yystack.valueAt (2))), ((Expressao)(yystack.valueAt (0))));
     };
@@ -1122,7 +1094,7 @@ import java.util.ArrayList;
 
   case 53: /* AndExpr: AndExpr E EqExpr  */
   if (yyn == 53)
-    /* "parser.y":395  */
+    /* "parser.y":376  */
                        {
         yyval = new ExpressaoBinaria(((Token)(yystack.valueAt (1))), OperadorBinario.E, ((Expressao)(yystack.valueAt (2))), ((Expressao)(yystack.valueAt (0))));
     };
@@ -1131,7 +1103,7 @@ import java.util.ArrayList;
 
   case 55: /* EqExpr: DesigExpr IGUAL DesigExpr  */
   if (yyn == 55)
-    /* "parser.y":402  */
+    /* "parser.y":383  */
                                 {
         yyval = new ExpressaoBinaria(((Token)(yystack.valueAt (1))), OperadorBinario.IGUAL, ((Expressao)(yystack.valueAt (2))), ((Expressao)(yystack.valueAt (0))));
     };
@@ -1140,7 +1112,7 @@ import java.util.ArrayList;
 
   case 56: /* EqExpr: DesigExpr DIFERENTE DesigExpr  */
   if (yyn == 56)
-    /* "parser.y":405  */
+    /* "parser.y":386  */
                                     {
         yyval = new ExpressaoBinaria(((Token)(yystack.valueAt (1))), OperadorBinario.DIFERENTE, ((Expressao)(yystack.valueAt (2))), ((Expressao)(yystack.valueAt (0))));
     };
@@ -1149,7 +1121,7 @@ import java.util.ArrayList;
 
   case 58: /* DesigExpr: AddExpr MENOR AddExpr  */
   if (yyn == 58)
-    /* "parser.y":412  */
+    /* "parser.y":393  */
                             {
         yyval = new ExpressaoBinaria(((Token)(yystack.valueAt (1))), OperadorBinario.MENOR, ((Expressao)(yystack.valueAt (2))), ((Expressao)(yystack.valueAt (0))));
     };
@@ -1158,7 +1130,7 @@ import java.util.ArrayList;
 
   case 59: /* DesigExpr: AddExpr MAIOR AddExpr  */
   if (yyn == 59)
-    /* "parser.y":415  */
+    /* "parser.y":396  */
                             {
         yyval = new ExpressaoBinaria(((Token)(yystack.valueAt (1))), OperadorBinario.MAIOR, ((Expressao)(yystack.valueAt (2))), ((Expressao)(yystack.valueAt (0))));
     };
@@ -1167,7 +1139,7 @@ import java.util.ArrayList;
 
   case 60: /* DesigExpr: AddExpr MAIOR_IGUAL AddExpr  */
   if (yyn == 60)
-    /* "parser.y":418  */
+    /* "parser.y":399  */
                                   {
         yyval = new ExpressaoBinaria(((Token)(yystack.valueAt (1))), OperadorBinario.MAIOR_IGUAL, ((Expressao)(yystack.valueAt (2))), ((Expressao)(yystack.valueAt (0))));
     };
@@ -1176,7 +1148,7 @@ import java.util.ArrayList;
 
   case 61: /* DesigExpr: AddExpr MENOR_IGUAL AddExpr  */
   if (yyn == 61)
-    /* "parser.y":421  */
+    /* "parser.y":402  */
                                   {
         yyval = new ExpressaoBinaria(((Token)(yystack.valueAt (1))), OperadorBinario.MENOR_IGUAL, ((Expressao)(yystack.valueAt (2))), ((Expressao)(yystack.valueAt (0))));
     };
@@ -1185,7 +1157,7 @@ import java.util.ArrayList;
 
   case 63: /* AddExpr: AddExpr MAIS MulExpr  */
   if (yyn == 63)
-    /* "parser.y":428  */
+    /* "parser.y":409  */
                            {
         yyval = new ExpressaoBinaria(((Token)(yystack.valueAt (1))), OperadorBinario.SOMA, ((Expressao)(yystack.valueAt (2))), ((Expressao)(yystack.valueAt (0))));
     };
@@ -1194,7 +1166,7 @@ import java.util.ArrayList;
 
   case 64: /* AddExpr: AddExpr MENOS MulExpr  */
   if (yyn == 64)
-    /* "parser.y":431  */
+    /* "parser.y":412  */
                             {
         yyval = new ExpressaoBinaria(((Token)(yystack.valueAt (1))), OperadorBinario.SUBTRACAO, ((Expressao)(yystack.valueAt (2))), ((Expressao)(yystack.valueAt (0))));
     };
@@ -1203,7 +1175,7 @@ import java.util.ArrayList;
 
   case 66: /* MulExpr: MulExpr VEZES ConvExpr  */
   if (yyn == 66)
-    /* "parser.y":438  */
+    /* "parser.y":419  */
                              {
         yyval = new ExpressaoBinaria(((Token)(yystack.valueAt (1))), OperadorBinario.MULTIPLICACAO, ((Expressao)(yystack.valueAt (2))), ((Expressao)(yystack.valueAt (0))));
     };
@@ -1212,7 +1184,7 @@ import java.util.ArrayList;
 
   case 67: /* MulExpr: MulExpr DIVISAO ConvExpr  */
   if (yyn == 67)
-    /* "parser.y":441  */
+    /* "parser.y":422  */
                                {
         yyval = new ExpressaoBinaria(((Token)(yystack.valueAt (1))), OperadorBinario.DIVISAO, ((Expressao)(yystack.valueAt (2))), ((Expressao)(yystack.valueAt (0))));
     };
@@ -1221,7 +1193,7 @@ import java.util.ArrayList;
 
   case 68: /* MulExpr: MulExpr RESTO ConvExpr  */
   if (yyn == 68)
-    /* "parser.y":444  */
+    /* "parser.y":425  */
                              {
         yyval = new ExpressaoBinaria(((Token)(yystack.valueAt (1))), OperadorBinario.RESTO, ((Expressao)(yystack.valueAt (2))), ((Expressao)(yystack.valueAt (0))));
     };
@@ -1230,16 +1202,16 @@ import java.util.ArrayList;
 
   case 70: /* ConvExpr: ConvExpr COMO Tipo  */
   if (yyn == 70)
-    /* "parser.y":451  */
+    /* "parser.y":432  */
                          {
-        yyval = new ExpressaoConversao(((Token)(yystack.valueAt (1))), ((Expressao)(yystack.valueAt (2))), ((TipoVariavelNo)(yystack.valueAt (0))).getTipo());
+        yyval = new ExpressaoConversao(((Token)(yystack.valueAt (1))), ((Expressao)(yystack.valueAt (2))), ((TipoNo)(yystack.valueAt (0))));
     };
   break;
 
 
   case 72: /* UnExpr: MENOS PrimExpr  */
   if (yyn == 72)
-    /* "parser.y":458  */
+    /* "parser.y":439  */
                      {
         yyval = new ExpressaoUnaria(((Token)(yystack.valueAt (1))), OperadorUnario.NEGATIVO, ((Expressao)(yystack.valueAt (0))));
     };
@@ -1248,7 +1220,7 @@ import java.util.ArrayList;
 
   case 73: /* UnExpr: NEGACAO PrimExpr  */
   if (yyn == 73)
-    /* "parser.y":461  */
+    /* "parser.y":442  */
                        {
         yyval = new ExpressaoUnaria(((Token)(yystack.valueAt (1))), OperadorUnario.NEGACAO, ((Expressao)(yystack.valueAt (0))));
     };
@@ -1257,7 +1229,7 @@ import java.util.ArrayList;
 
   case 74: /* LValueExpr: IDENTIFICADOR  */
   if (yyn == 74)
-    /* "parser.y":467  */
+    /* "parser.y":448  */
                     {
         yyval = new ExpressaoIdentificador(((Token)(yystack.valueAt (0))), null);
     };
@@ -1266,7 +1238,7 @@ import java.util.ArrayList;
 
   case 75: /* LValueExpr: IDENTIFICADOR ABRE_COLCHETE Expr FECHA_COLCHETE  */
   if (yyn == 75)
-    /* "parser.y":470  */
+    /* "parser.y":451  */
                                                       {
         yyval = new ExpressaoIdentificador(((Token)(yystack.valueAt (3))), ((Expressao)(yystack.valueAt (1))));
     };
@@ -1275,7 +1247,7 @@ import java.util.ArrayList;
 
   case 76: /* PrimExpr: IDENTIFICADOR ABRE_PARENTESES ListExpr FECHA_PARENTESES  */
   if (yyn == 76)
-    /* "parser.y":476  */
+    /* "parser.y":457  */
                                                               {
         yyval = new ExpressaoChamadaFuncao(((Token)(yystack.valueAt (3))), ((List<Expressao>)(yystack.valueAt (1))));
     };
@@ -1284,7 +1256,7 @@ import java.util.ArrayList;
 
   case 77: /* PrimExpr: IDENTIFICADOR ABRE_PARENTESES FECHA_PARENTESES  */
   if (yyn == 77)
-    /* "parser.y":479  */
+    /* "parser.y":460  */
                                                      {
         yyval = new ExpressaoChamadaFuncao(((Token)(yystack.valueAt (2))), new LinkedList<>());
     };
@@ -1293,7 +1265,7 @@ import java.util.ArrayList;
 
   case 78: /* PrimExpr: IDENTIFICADOR ABRE_COLCHETE Expr FECHA_COLCHETE  */
   if (yyn == 78)
-    /* "parser.y":482  */
+    /* "parser.y":463  */
                                                       {
         yyval = new ExpressaoIdentificador(((Token)(yystack.valueAt (3))), ((Expressao)(yystack.valueAt (1))));
     };
@@ -1302,7 +1274,7 @@ import java.util.ArrayList;
 
   case 79: /* PrimExpr: IDENTIFICADOR  */
   if (yyn == 79)
-    /* "parser.y":485  */
+    /* "parser.y":466  */
                     {
         yyval = new ExpressaoIdentificador(((Token)(yystack.valueAt (0))), null);
     };
@@ -1311,7 +1283,7 @@ import java.util.ArrayList;
 
   case 80: /* PrimExpr: STRING_LITERAL  */
   if (yyn == 80)
-    /* "parser.y":488  */
+    /* "parser.y":469  */
                      {
         yyval = new ExpressaoStringLiteral(((Token)(yystack.valueAt (0))));
     };
@@ -1320,7 +1292,7 @@ import java.util.ArrayList;
 
   case 81: /* PrimExpr: CARACTERE_LITERAL  */
   if (yyn == 81)
-    /* "parser.y":491  */
+    /* "parser.y":472  */
                         {
         yyval = new ExpressaoCaractereLiteral(((Token)(yystack.valueAt (0))));
     };
@@ -1329,7 +1301,7 @@ import java.util.ArrayList;
 
   case 82: /* PrimExpr: INT_LITERAL  */
   if (yyn == 82)
-    /* "parser.y":494  */
+    /* "parser.y":475  */
                   {
         yyval = new ExpressaoInteiroLiteral(((Token)(yystack.valueAt (0))));
     };
@@ -1338,7 +1310,7 @@ import java.util.ArrayList;
 
   case 83: /* PrimExpr: FLUT_LITERAL  */
   if (yyn == 83)
-    /* "parser.y":497  */
+    /* "parser.y":478  */
                    {
         yyval = new ExpressaoFlutuanteLiteral(((Token)(yystack.valueAt (0))));
     };
@@ -1347,7 +1319,7 @@ import java.util.ArrayList;
 
   case 84: /* PrimExpr: ABRE_PARENTESES Expr FECHA_PARENTESES  */
   if (yyn == 84)
-    /* "parser.y":500  */
+    /* "parser.y":481  */
                                             {
         Expressao expressao = ((Expressao)(yystack.valueAt (1)));
         expressao.setEmParenteses(true);
@@ -1358,7 +1330,7 @@ import java.util.ArrayList;
 
   case 85: /* ListExpr: AssignExpr  */
   if (yyn == 85)
-    /* "parser.y":508  */
+    /* "parser.y":489  */
                  {
         List<Expressao> argumentos = new LinkedList<>();
         argumentos.add(((Expressao)(yystack.valueAt (0))));
@@ -1369,7 +1341,7 @@ import java.util.ArrayList;
 
   case 86: /* ListExpr: ListExpr VIRGULA AssignExpr  */
   if (yyn == 86)
-    /* "parser.y":513  */
+    /* "parser.y":494  */
                                   {
         ((List<Expressao>)(yystack.valueAt (2))).add(((Expressao)(yystack.valueAt (0))));
         yyval = ((List<Expressao>)(yystack.valueAt (2)));
@@ -1379,7 +1351,7 @@ import java.util.ArrayList;
 
   case 87: /* ListLValueExpr: LValueExpr  */
   if (yyn == 87)
-    /* "parser.y":520  */
+    /* "parser.y":501  */
                  {
         List<ExpressaoIdentificador> lvalues = new LinkedList<>();
         lvalues.add(((ExpressaoIdentificador)(yystack.valueAt (0))));
@@ -1390,7 +1362,7 @@ import java.util.ArrayList;
 
   case 88: /* ListLValueExpr: ListLValueExpr VIRGULA LValueExpr  */
   if (yyn == 88)
-    /* "parser.y":525  */
+    /* "parser.y":506  */
                                         {
         ((List<ExpressaoIdentificador>)(yystack.valueAt (2))).add(((ExpressaoIdentificador)(yystack.valueAt (0))));
         yyval = ((List<ExpressaoIdentificador>)(yystack.valueAt (2)));
@@ -1399,7 +1371,7 @@ import java.util.ArrayList;
 
 
 
-/* "src/raiz/generated/Parser.java":1403  */
+/* "src/raiz/generated/Parser.java":1375  */
 
         default: break;
       }
@@ -2154,15 +2126,15 @@ private static final short[] yycheck_ = yycheck_init();
   {
     return new short[]
     {
-       0,   118,   118,   125,   128,   140,   153,   164,   170,   173,
-     182,   195,   201,   204,   208,   213,   218,   223,   231,   234,
-     240,   243,   259,   279,   280,   281,   282,   286,   291,   299,
-     302,   306,   309,   313,   316,   319,   322,   325,   328,   331,
-     334,   337,   341,   361,   364,   368,   372,   373,   380,   381,
-     387,   388,   394,   395,   401,   402,   405,   411,   412,   415,
-     418,   421,   427,   428,   431,   437,   438,   441,   444,   450,
-     451,   457,   458,   461,   467,   470,   476,   479,   482,   485,
-     488,   491,   494,   497,   500,   508,   513,   520,   525
+       0,   127,   127,   134,   137,   146,   155,   166,   172,   175,
+     184,   197,   203,   206,   210,   215,   220,   225,   233,   236,
+     242,   245,   251,   260,   261,   262,   263,   267,   272,   280,
+     283,   287,   290,   294,   297,   300,   303,   306,   309,   312,
+     315,   318,   322,   342,   345,   349,   353,   354,   361,   362,
+     368,   369,   375,   376,   382,   383,   386,   392,   393,   396,
+     399,   402,   408,   409,   412,   418,   419,   422,   425,   431,
+     432,   438,   439,   442,   448,   451,   457,   460,   463,   466,
+     469,   472,   475,   478,   481,   489,   494,   501,   506
     };
   }
 
@@ -2252,8 +2224,12 @@ private Programa programa = null;
 // O que vem depois do nome numa declaração de função. O tipo e o nome ficam na regra de fora, que monta a DeclaracaoFuncao
 private record ParametrosECorpo(List<ParametroFuncao> parametros, BlocoDeclaracoes corpo) {}
 
-// Declarações de variáveis antes de sabermos o tipo
-private record Declarador(Token nome, Integer tamanhoVetor) {}
+// Uma variável de uma declaração, antes de sabermos o tipo base. Com o tamanho, ela é um vetor desse tipo
+private record Declarador(Token nome, Integer tamanhoVetor) {
+    TipoNo tipo(TipoNo base) {
+        return tamanhoVetor == null ? base : new TipoVetorNo(base, tamanhoVetor);
+    }
+}
 
 public Programa getPrograma() {
     return programa;
@@ -2274,14 +2250,19 @@ public static Set<TipoToken> tokensEsperados(Context ctx) {
     return tiposEsperados;
 }
 
-private DeclaracaoDeVariavel montaDeclaracao(Variavel variavel, List<Declarador> resto) {
-    List<Variavel> variaveis = Stream.concat(
-        Stream.of(variavel),
-        resto.stream()
-            .map(d -> new Variavel(variavel.getTipoNo(), d.nome(), d.tamanhoVetor()))
-    ).toList();
+private DeclaracaoDeVariavel montaDeclaracao(TipoNo base, List<Declarador> declaradores) {
+    List<Variavel> variaveis = declaradores.stream()
+        .map(d -> new Variavel(d.tipo(base), d.nome()))
+        .toList();
 
-    return new DeclaracaoDeVariavel(variavel.getTipoNo(), variaveis);
+    return new DeclaracaoDeVariavel(base, variaveis);
+}
+
+// As declarações de um bloco, com a nova no início. O token da lista passa a ser o da primeira declaração
+private DeclaracaoVariavelEmBloco adicionaDeclaracao(DeclaracaoDeVariavel declaracao, DeclaracaoVariavelEmBloco outras) {
+    List<DeclaracaoDeVariavel> declaracoes = outras.getDeclaracoesDeVariaveis();
+    declaracoes.addFirst(declaracao);
+    return new DeclaracaoVariavelEmBloco(declaracao.getToken(), declaracoes);
 }
 
 private Integer tokenParaInt(Token token) {
@@ -2299,8 +2280,8 @@ private Comando comandoOuBloco(Token token, List<? extends Comando> comandos) {
     return blocoSemVariaveis(token, comandos.toArray(new Comando[0]));
 }
 
-/* "src/raiz/generated/Parser.java":2303  */
+/* "src/raiz/generated/Parser.java":2284  */
 
 }
-/* "parser.y":531  */
+/* "parser.y":512  */
 

@@ -1,30 +1,26 @@
 package src.raiz.ast.declaracoes;
 
-import src.raiz.ast.TipoVariavelNo;
-import src.raiz.ast.TipoVariavel;
+import src.raiz.ast.TipoNo;
 import src.raiz.ast.Variavel;
 
 import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 
-// Declaração de uma ou mais variáveis. Ex: int ano, mes, dias[];
+// Declaração de uma ou mais variáveis com o mesmo tipo base. Ex: int ano, mes, dias[31];
 public final class DeclaracaoDeVariavel extends Declaracao implements DeclaracaoGlobal {
 
-    private final TipoVariavelNo tipo;
+    private final TipoNo tipo;
     private final List<Variavel> variaveis;
 
-    public DeclaracaoDeVariavel(TipoVariavelNo tipo, List<Variavel> variaveis) {
+    public DeclaracaoDeVariavel(TipoNo tipo, List<Variavel> variaveis) {
         super(tipo.getToken());
         this.tipo = tipo;
         this.variaveis = Collections.unmodifiableList(variaveis);
     }
 
-    public TipoVariavel getTipo() {
-        return tipo.getTipo();
-    }
-
-    public TipoVariavelNo getTipoNo() {
+    // O tipo base, antes do nome de cada variável. Cada variável tem o próprio tipo: algumas podem ser vetores
+    public TipoNo getTipoNo() {
         return tipo;
     }
 
